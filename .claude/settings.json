@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "ask": [
+      "Bash(meshy:*)",
+      "Bash(npx meshy:*)",
+      "Bash(npm exec:*)",
+      "Bash(git push:*)",
+      "Bash(gh api:*)",
+      "Bash(rm -rf:*)"
+    ]
+  }
+}

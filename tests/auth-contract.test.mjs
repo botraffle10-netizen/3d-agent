@@ -95,6 +95,21 @@ async function fixture(t, handler) {
   };
 }
 
+// Meshy CLI 0.8.x releases that show the signed-in account also call the OpenID userinfo endpoint
+// (display only; any error there is ignored by the CLI). Older 0.8.x releases do not. The contracts
+// below accept the call or its absence, but only as a GET with the session's own bearer, and each test
+// caps the total number of userinfo calls at its number of CLI runs (maxCalls). It never replaces or
+// adds an authorization flow, a refresh, or a balance check.
+const USERINFO = '/openapi/oauth/userinfo';
+
+function assertUserinfoOnly(calls, { bearer, maxCalls }) {
+  assert.ok(calls.length <= maxCalls, `at most ${maxCalls} userinfo call(s), got ${calls.length}`);
+  for (const call of calls) {
+    assert.equal(call.method, 'GET', 'userinfo is a read');
+    assert.equal(call.auth, bearer, 'userinfo reuses the same session bearer');
+  }
+}
+
 function balance(res) {
   res.writeHead(200, { 'Content-Type': 'application/json' });
   res.end(JSON.stringify({ balance: 42 }));
@@ -103,7 +118,7 @@ function balance(res) {
 test('an existing OAuth profile is reused across generation and printing working directories', { skip }, async t => {
   const requests = [];
   const f = await fixture(t, (req, res) => {
-    requests.push({ path: req.url, auth: req.headers.authorization });
+    requests.push({ method: req.method, path: req.url, auth: req.headers.authorization });
     balance(res);
   });
   await f.storeOauth();
@@ -120,8 +135,9 @@ test('an existing OAuth profile is reused across generation and printing working
     assert.ok(!output.stdout.includes('synthetic-access-token'));
     assert.ok(!output.stdout.includes('synthetic-refresh-token'));
   }
-  assert.deepEqual(requests, [0, 1].map(() => ({
-    path: '/openapi/v1/balance', auth: 'Bearer synthetic-access-token',
+  assertUserinfoOnly(requests.filter(r => r.path === USERINFO), { bearer: 'Bearer synthetic-access-token', maxCalls: 2 });
+  assert.deepEqual(requests.filter(r => r.path !== USERINFO), [0, 1].map(() => ({
+    method: 'GET', path: '/openapi/v1/balance', auth: 'Bearer synthetic-access-token',
   })), 'only balance checks occur; no additional authorization or refresh');
 });
 
@@ -189,7 +205,8 @@ test('expired OAuth refreshes once and another working directory reuses the rota
   assert.deepEqual(refreshBodies, [{
     grant_type: 'refresh_token', refresh_token: 'synthetic-refresh-token', client_id: 'meshy-cli',
   }]);
-  assert.deepEqual(requests, [
+  assertUserinfoOnly(requests.filter(r => r.path === USERINFO), { bearer: 'Bearer synthetic-rotated-access', maxCalls: 2 });
+  assert.deepEqual(requests.filter(r => r.path !== USERINFO), [
     { method: 'POST', path: '/openapi/v1/oauth/token', auth: undefined },
     ...[0, 1].map(() => ({
       method: 'GET', path: '/openapi/v1/balance', auth: 'Bearer synthetic-rotated-access',
@@ -268,8 +285,10 @@ test('device login publishes the verification URL and code before it exits, then
   let codeDisplayed = false;
   let pendingResponses = 0;
   const requests = [];
+  const userinfo = [];
   const f = await fixture(t, (req, res) => {
     requests.push(`${req.method} ${req.url}`);
+    if (req.url === USERINFO) userinfo.push({ method: req.method, auth: req.headers.authorization });
     const reply = (status, body) => {
       res.writeHead(status, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify(body));
@@ -340,7 +359,9 @@ test('device login publishes the verification URL and code before it exits, then
   assert.equal(status.code, 0);
   assert.equal(status.data.result.verified, true);
   assert.equal(status.data.result.source, 'file');
-  assert.deepEqual(requests.slice(before), ['GET /openapi/v1/balance'], 'no second authorization is started');
+  assert.deepEqual(requests.slice(before).filter(r => r !== `GET ${USERINFO}`), ['GET /openapi/v1/balance'], 'no second authorization is started');
+  assert.equal(requests.filter(r => r.endsWith('/oauth/device_authorization')).length, 1, 'still one device flow in total');
+  assertUserinfoOnly(userinfo, { bearer: 'Bearer synthetic-device-access', maxCalls: 2 });
 });
 
 // A denied or expired code is recoverable by asking for a new one, and never by spending money.
@@ -393,8 +414,10 @@ test('the documented China-site login works through the device flow, and the reg
   const documented = [...setup.matchAll(/```bash\n([\s\S]*?)```/g)].flatMap(match => match[1].split('\n')).filter(line => line.includes('--region cn'));
   assert.equal(documented.length, 1, 'setup.md documents exactly one China-site login');
   const requests = [];
+  const userinfo = [];
   const f = await fixture(t, (req, res) => {
     requests.push(`${req.method} ${req.url}`);
+    if (req.url === USERINFO) userinfo.push({ method: req.method, auth: req.headers.authorization });
     const reply = (status, body) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
     if (req.url === '/openapi/v1/oauth/device_authorization') {
       return reply(200, { device_code: 'synthetic-cn-device', user_code: 'CNCN-1234', verification_uri: 'https://meshy.cn/device', expires_in: 300, interval: 1 });
@@ -435,5 +458,7 @@ test('the documented China-site login works through the device flow, and the reg
   await local({}, ['auth', 'login', '--with-key', 'msy_synthetic_region_key', '--no-verify', '--region', 'global']);
   assert.match(await origins({}), /api\.meshy\.ai/, '--region global switches back');
   assert.match(await origins({ MESHY_REGION: 'cn' }), /api\.meshy\.cn/, 'MESHY_REGION=cn is the API-key session variant');
-  assert.ok(requests.every(request => request.includes('/openapi/v1/')), 'the loopback served only the device flow and the balance check');
+  assert.ok(requests.every(request => request.includes('/openapi/v1/') || request === `GET ${USERINFO}`), 'the loopback served only the device flow, the balance check and the optional userinfo read');
+  assert.equal(requests.filter(r => r.endsWith('/oauth/device_authorization')).length, 1, 'one device flow only');
+  assertUserinfoOnly(userinfo, { bearer: 'Bearer synthetic-cn-access', maxCalls: 1 });
 });

@@ -1,6 +1,6 @@
 ---
 name: auditeur
-description: Auditeur de GOLDLINE GAMES. Utiliser pour rechercher bugs, erreurs, incohérences et failles de sécurité, et pour contrôler les résultats produits par les autres agents. Lecture seule sur le code.
+description: "Auditeur de GOLDLINE GAMES. Utiliser pour rechercher bugs, erreurs, incohérences et failles de sécurité, et pour contrôler les résultats produits par les autres agents. Lecture seule sur le code."
 tools: Read, Grep, Glob, Bash, Write
 ---
 

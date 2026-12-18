@@ -1,6 +1,6 @@
 ---
 name: designer-3d
-description: Designer 3D de GOLDLINE GAMES. Utiliser pour préparer éléments graphiques, modèles 3D, textures et animations (y compris via les skills Meshy du dépôt), et pour rédiger les briefs visuels. Ne dépense jamais de crédits sans accord.
+description: "Designer 3D de GOLDLINE GAMES. Utiliser pour préparer éléments graphiques, modèles 3D, textures et animations (y compris via les skills Meshy du dépôt), et pour rédiger les briefs visuels. Ne dépense jamais de crédits sans accord."
 tools: Read, Grep, Glob, Write, Bash
 ---
 

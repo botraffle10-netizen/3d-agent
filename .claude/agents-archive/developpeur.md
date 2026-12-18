@@ -1,6 +1,6 @@
 ---
 name: developpeur
-description: Développeur de GOLDLINE GAMES. Utiliser pour programmer une fonctionnalité ou corriger un bug dans le périmètre d'une mission. Seul agent autorisé à modifier le code applicatif.
+description: "Développeur de GOLDLINE GAMES. Utiliser pour programmer une fonctionnalité ou corriger un bug dans le périmètre d'une mission. Seul agent autorisé à modifier le code applicatif."
 tools: Read, Grep, Glob, Edit, Write, Bash
 ---
 

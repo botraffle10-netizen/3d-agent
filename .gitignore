@@ -12,3 +12,8 @@ sessions/
 sources/
 __pycache__/
 *.pyc
+
+# Secrets locaux (audit sécurité 2026-12-18)
+.env
+.env.*
+!.env.example

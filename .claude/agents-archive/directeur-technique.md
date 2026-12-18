@@ -1,6 +1,6 @@
 ---
 name: directeur-technique
-description: Directeur technique de GOLDLINE GAMES. Utiliser pour la revue technique d'un ensemble de travaux, la consolidation des rapports QA et audit, et le verdict GO / NO-GO. Ne modifie pas le code.
+description: "Directeur technique de GOLDLINE GAMES. Utiliser pour la revue technique d'un ensemble de travaux, la consolidation des rapports QA et audit, et le verdict GO / NO-GO. Ne modifie pas le code."
 tools: Read, Grep, Glob, Bash, Write
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: testeur-qa
-description: Testeur QA de GOLDLINE GAMES. Utiliser après toute modification pour exécuter réellement les tests et vérifications, et rapporter les résultats bruts (réussis, échoués, ignorés). Ne corrige pas le code.
+description: "Testeur QA de GOLDLINE GAMES. Utiliser après toute modification pour exécuter réellement les tests et vérifications, et rapporter les résultats bruts (réussis, échoués, ignorés). Ne corrige pas le code."
 tools: Read, Grep, Glob, Bash, Write
 ---
 
